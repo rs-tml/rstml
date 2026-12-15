@@ -235,7 +235,15 @@ impl syn::parse::Parse for TagGenerics {
         }
 
         let lt_token: Token![<] = input.parse()?;
-        let args = syn::punctuated::Punctuated::parse_separated_nonempty(input)?;
+        let mut args = syn::punctuated::Punctuated::new();
+        args.push_value(input.parse()?);
+        while input.peek(Token![,]) {
+            args.push_punct(input.parse()?);
+            if input.peek(Token![>]) {
+                break;
+            }
+            args.push_value(input.parse()?);
+        }
         let gt_token: Token![>] = input.parse()?;
 
         Ok(Self {
