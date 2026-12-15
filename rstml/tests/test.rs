@@ -745,6 +745,36 @@ fn test_generics() -> Result<()> {
 }
 
 #[test]
+fn test_generics_trailing_comma() -> Result<()> {
+    for (tokens, generics) in [
+        (quote!(<foo<Bar,>/>), quote!(<Bar,>)),
+        (
+            quote!(<foo<12, 'a, Vec<Bar>,>></foo<12, 'a, Vec<Bar>,>>),
+            quote!(<12, 'a, Vec<Bar>,>),
+        ),
+    ] {
+        let nodes = parse2(tokens)?;
+        let element = get_element(&nodes, 0);
+        let expected = generics.to_string();
+        assert!(element.open_tag.generics.args.trailing_punct());
+        assert_eq!(
+            element.open_tag.generics.to_token_stream().to_string(),
+            expected
+        );
+        if let Some(close) = &element.close_tag {
+            assert!(close.generics.args.trailing_punct());
+            assert_eq!(close.generics.to_token_stream().to_string(), expected);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn test_generics_reject_double_comma() {
+    assert!(parse2(quote!(<foo<Bar,,>/>)).is_err());
+}
+
+#[test]
 fn test_const_generics() -> Result<()> {
     let tokens = quote! {
         <foo<1>/>
